@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  AGENT
+  CLIENT
+}
+
+enum VehicleCategory {
+  ECONOMY
+  COMPACT
+  SUV
+  LUXURY
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password      String
+  role          Role           @default(CLIENT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  refreshTokens RefreshToken[]
+  customer      Customer?
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
+  userId    Int
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Agency {
+  id        Int       @id @default(autoincrement())
+  name      String
+  address   String
+  city      String
+  phone     String
+  email     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  vehicles  Vehicle[]
+
+  @@map("agencies")
+}
+
+model Vehicle {
+  id           Int             @id @default(autoincrement())
+  brand        String
+  model        String
+  licensePlate String          @unique
+  category     VehicleCategory
+  dailyPrice   Float
+  year         Int
+  available    Boolean         @default(true)
+  agencyId     Int
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  agency       Agency          @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([agencyId])
+  @@map("vehicles")
+}
+
+model Customer {
+  id            Int           @id @default(autoincrement())
+  firstName     String
+  lastName      String
+  email         String        @unique
+  phone         String
+  driverLicense String        @unique
+  userId        Int           @unique
+  createdAt     DateTime      @default(now())
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reservations  Reservation[]
+
+  @@map("customers")
+}
+
+model Reservation {
+  id         Int               @id @default(autoincrement())
+  startDate  DateTime
+  endDate    DateTime
+  totalPrice Float
+  status     ReservationStatus @default(PENDING)
+  createdAt  DateTime          @default(now())
+  customerId Int
+  vehicleId  Int
+
+  customer   Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle    Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@index([customerId])
+  @@index([vehicleId, status, startDate, endDate])
+  @@map("reservations")
+}
