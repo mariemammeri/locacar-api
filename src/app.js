@@ -4,7 +4,9 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import agencyRoutes from './routes/agency.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import vehicleRoutes from './routes/vehicle.routes.js';
 
 const app = express();
 
@@ -31,6 +33,8 @@ app.get('/api/health', (_req, res) => {
 
 // Routes métier
 app.use('/api/auth', authRoutes);
+app.use('/api/agencies', agencyRoutes);
+app.use('/api/vehicles', vehicleRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
