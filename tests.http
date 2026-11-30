@@ -1,0 +1,138 @@
+@baseUrl = http://localhost:3000
+
+### 0. Santé de l'API
+GET {{baseUrl}}/api/health
+
+### 1. Connexion ADMIN (compte seed)
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@locacar.com",
+  "password": "Admin123!"
+}
+
+###
+@adminToken = {{adminLogin.response.body.data.accessToken}}
+
+### 2. ADMIN crée une agence
+# @name createAgency
+POST {{baseUrl}}/api/agencies
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "LocaCar Sousse",
+  "address": "Avenue du 14 Janvier",
+  "city": "Sousse",
+  "phone": "+21673000111",
+  "email": "sousse@locacar.com"
+}
+
+###
+@agencyId = {{createAgency.response.body.data.id}}
+
+### 3. ADMIN ajoute des véhicules
+# @name createVehicle
+POST {{baseUrl}}/api/vehicles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "brand": "Toyota",
+  "model": "RAV4",
+  "licensePlate": "210 TU 7890",
+  "category": "SUV",
+  "dailyPrice": 120,
+  "year": 2025,
+  "agencyId": {{agencyId}}
+}
+
+###
+@vehicleId = {{createVehicle.response.body.data.id}}
+
+### 4. Inscription d'un client (avec role: ADMIN ignoré)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Yasmine Mansour",
+  "email": "yasmine@test.com",
+  "password": "Password123!",
+  "role": "ADMIN",
+  "phone": "+21650998877",
+  "driverLicense": "TN-554433"
+}
+
+### 5. Connexion du client
+# @name clientLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "yasmine@test.com",
+  "password": "Password123!"
+}
+
+###
+@clientToken = {{clientLogin.response.body.data.accessToken}}
+
+### 6. Le client consulte les véhicules disponibles
+GET {{baseUrl}}/api/vehicles?available=true&page=1&limit=10
+Authorization: Bearer {{clientToken}}
+
+### 7. Le client effectue une réservation valide (10 -> 15 décembre)
+# @name createReservation
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2026-12-10",
+  "endDate": "2026-12-15"
+}
+
+###
+@reservationId = {{createReservation.response.body.data.id}}
+
+### 8. Le client tente une réservation incompatible (12 -> 14 décembre -> 409 Conflict)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "vehicleId": {{vehicleId}},
+  "startDate": "2026-12-12",
+  "endDate": "2026-12-14"
+}
+
+### 9. Connexion AGENT et consultation / confirmation de la réservation
+# @name agentLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "agent@locacar.com",
+  "password": "Agent123!"
+}
+
+###
+@agentToken = {{agentLogin.response.body.data.accessToken}}
+
+###
+GET {{baseUrl}}/api/reservations
+Authorization: Bearer {{agentToken}}
+
+###
+PATCH {{baseUrl}}/api/reservations/{{reservationId}}/confirm
+Authorization: Bearer {{agentToken}}
+
+### 10. ADMIN consulte les statistiques
+GET {{baseUrl}}/api/statistics/general
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/statistics/reservations?year=2026
+Authorization: Bearer {{adminToken}}
